@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공학용 계산기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .calculator {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.25),
+                0 10px 20px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .calculator.scientific {
+            max-width: 480px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            background: linear-gradient(145deg, #e0e0e0, #d0d0d0);
+            color: #555;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(145deg, #667eea, #5a6fd6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-btn:hover:not(.active) {
+            background: linear-gradient(145deg, #d0d0d0, #c0c0c0);
+        }
+
+        .memory-indicator {
+            background: linear-gradient(135deg, #2d3436 0%, #1e272e 100%);
+            border-radius: 8px;
+            padding: 8px 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .memory-label {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .memory-value {
+            color: #4ecdc4;
+            font-weight: 600;
+        }
+
+        .display {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+        }
+
+        .expression {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1rem;
+            min-height: 24px;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+        }
+
+        .current-operand {
+            color: #fff;
+            font-size: 2.2rem;
+            font-weight: 300;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+        }
+
+        .memory-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .memory-btn {
+            padding: 10px 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            background: linear-gradient(145deg, #ffeaa7, #fdcb6e);
+            color: #6c5ce7;
+        }
+
+        .memory-btn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(145deg, #fdcb6e, #f9ca24);
+        }
+
+        .scientific-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .scientific-buttons.show {
+            max-height: 200px;
+            margin-bottom: 12px;
+        }
+
+        .sci-btn {
+            padding: 15px 10px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            background: linear-gradient(145deg, #a29bfe, #6c5ce7);
+            color: white;
+        }
+
+        .sci-btn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(145deg, #6c5ce7, #5b4cdb);
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            font-size: 1.4rem;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .number {
+            background: linear-gradient(145deg, #f0f0f0, #e6e6e6);
+            color: #333;
+            box-shadow: 
+                3px 3px 6px rgba(0, 0, 0, 0.1),
+                -3px -3px 6px rgba(255, 255, 255, 0.8);
+        }
+
+        .number:hover {
+            background: linear-gradient(145deg, #e6e6e6, #d9d9d9);
+        }
+
+        .operator {
+            background: linear-gradient(145deg, #667eea, #5a6fd6);
+            color: white;
+            box-shadow: 
+                3px 3px 6px rgba(102, 126, 234, 0.3),
+                -3px -3px 6px rgba(255, 255, 255, 0.1);
+        }
+
+        .operator:hover {
+            background: linear-gradient(145deg, #5a6fd6, #4e61c2);
+        }
+
+        .function {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: white;
+            box-shadow: 
+                3px 3px 6px rgba(255, 107, 107, 0.3),
+                -3px -3px 6px rgba(255, 255, 255, 0.1);
+        }
+
+        .function:hover {
+            background: linear-gradient(145deg, #ee5a5a, #dd4949);
+        }
+
+        .equals {
+            background: linear-gradient(145deg, #4ecdc4, #44b8b0);
+            color: white;
+            box-shadow: 
+                3px 3px 6px rgba(78, 205, 196, 0.3),
+                -3px -3px 6px rgba(255, 255, 255, 0.1);
+        }
+
+        .equals:hover {
+            background: linear-gradient(145deg, #44b8b0, #3aa39c);
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+
+        .parenthesis {
+            background: linear-gradient(145deg, #74b9ff, #0984e3);
+            color: white;
+        }
+
+        .parenthesis:hover {
+            background: linear-gradient(145deg, #0984e3, #0770c2);
+        }
+
+        /* 계산 기록 패널 */
+        .history-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            width: 280px;
+            max-height: 500px;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.25),
+                0 10px 20px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .history-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .clear-history {
+            padding: 5px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .clear-history:hover {
+            background: linear-gradient(145deg, #ee5a5a, #dd4949);
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #c0c0c0;
+            border-radius: 3px;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+            transform: translateX(5px);
+        }
+
+        .history-expression {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+
+        .history-result {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #999;
+            padding: 30px;
+            font-size: 0.95rem;
+        }
+
+        /* 반응형 */
+        @media (max-width: 800px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .history-panel {
+                width: 100%;
+                max-width: 400px;
+            }
+        }
+
+        /* 축하 이펙트 */
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            animation: confetti-fall 3s ease-out forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                opacity: 1;
+                transform: translateY(-100%) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+
+        .celebration-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 2rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 
+                0 0 10px rgba(255, 215, 0, 0.8),
+                0 0 20px rgba(255, 215, 0, 0.6),
+                0 0 30px rgba(255, 215, 0, 0.4);
+            z-index: 1001;
+            pointer-events: none;
+            animation: celebrate-pop 1.5s ease-out forwards;
+        }
+
+        @keyframes celebrate-pop {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0;
+            }
+            30% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+
+        .display.celebrate {
+            animation: display-glow 0.5s ease-in-out 3;
+        }
+
+        @keyframes display-glow {
+            0%, 100% {
+                box-shadow: 0 0 0 rgba(255, 215, 0, 0);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.8), 0 0 60px rgba(255, 215, 0, 0.4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="calculator" id="calculator">
+            <!-- 모드 전환 -->
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="basicModeBtn" onclick="setMode('basic')">기본</button>
+                <button class="mode-btn" id="sciModeBtn" onclick="setMode('scientific')">공학용</button>
+            </div>
+
+            <!-- 메모리 표시 -->
+            <div class="memory-indicator">
+                <span class="memory-label">메모리</span>
+                <span class="memory-value" id="memoryDisplay">0</span>
+            </div>
+
+            <!-- 디스플레이 -->
+            <div class="display">
+                <div class="expression" id="expression"></div>
+                <div class="current-operand" id="currentOperand">0</div>
+            </div>
+
+            <!-- 메모리 버튼 -->
+            <div class="memory-buttons">
+                <button class="memory-btn" onclick="memoryClear()">MC</button>
+                <button class="memory-btn" onclick="memoryRecall()">MR</button>
+                <button class="memory-btn" onclick="memoryAdd()">M+</button>
+                <button class="memory-btn" onclick="memorySubtract()">M-</button>
+            </div>
+
+            <!-- 공학용 버튼 -->
+            <div class="scientific-buttons" id="scientificButtons">
+                <button class="sci-btn" onclick="scientificFunc('sin')">sin</button>
+                <button class="sci-btn" onclick="scientificFunc('cos')">cos</button>
+                <button class="sci-btn" onclick="scientificFunc('tan')">tan</button>
+                <button class="sci-btn" onclick="scientificFunc('log')">log</button>
+                <button class="sci-btn" onclick="scientificFunc('ln')">ln</button>
+                <button class="sci-btn" onclick="scientificFunc('sqrt')">√</button>
+                <button class="sci-btn" onclick="scientificFunc('square')">x²</button>
+                <button class="sci-btn" onclick="scientificFunc('pow')">xʸ</button>
+                <button class="sci-btn" onclick="appendConstant('pi')">π</button>
+                <button class="sci-btn" onclick="appendConstant('e')">e</button>
+            </div>
+
+            <!-- 기본 버튼 -->
+            <div class="buttons">
+                <button class="function" onclick="clearAll()">AC</button>
+                <button class="function" onclick="deleteLast()">DEL</button>
+                <button class="parenthesis" onclick="appendParenthesis('(')">(</button>
+                <button class="parenthesis" onclick="appendParenthesis(')')">)</button>
+                
+                <button class="number" onclick="appendNumber('7')">7</button>
+                <button class="number" onclick="appendNumber('8')">8</button>
+                <button class="number" onclick="appendNumber('9')">9</button>
+                <button class="operator" onclick="appendOperator('÷')">÷</button>
+                
+                <button class="number" onclick="appendNumber('4')">4</button>
+                <button class="number" onclick="appendNumber('5')">5</button>
+                <button class="number" onclick="appendNumber('6')">6</button>
+                <button class="operator" onclick="appendOperator('×')">×</button>
+                
+                <button class="number" onclick="appendNumber('1')">1</button>
+                <button class="number" onclick="appendNumber('2')">2</button>
+                <button class="number" onclick="appendNumber('3')">3</button>
+                <button class="operator" onclick="appendOperator('-')">−</button>
+                
+                <button class="number zero" onclick="appendNumber('0')">0</button>
+                <button class="number" onclick="appendDecimal()">.</button>
+                <button class="operator" onclick="appendOperator('+')">+</button>
+                <button class="equals" onclick="calculate()">=</button>
+            </div>
+        </div>
+
+        <!-- 계산 기록 패널 -->
+        <div class="history-panel">
+            <div class="history-header">
+                <span class="history-title">계산 기록</span>
+                <button class="clear-history" onclick="clearHistory()">전체 삭제</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="no-history">아직 계산 기록이 없습니다</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 상태 변수
+        let expression = '';
+        let currentDisplay = '0';
+        let memory = 0;
+        let history = [];
+        let lastResult = null;
+        let isScientificMode = false;
+        let waitingForOperand = false;
+
+        // DOM 요소
+        const expressionElement = document.getElementById('expression');
+        const currentOperandElement = document.getElementById('currentOperand');
+        const memoryDisplayElement = document.getElementById('memoryDisplay');
+        const historyListElement = document.getElementById('historyList');
+        const scientificButtons = document.getElementById('scientificButtons');
+        const calculator = document.getElementById('calculator');
+
+        // 디스플레이 업데이트
+        function updateDisplay() {
+            currentOperandElement.textContent = currentDisplay;
+            expressionElement.textContent = expression;
+            memoryDisplayElement.textContent = formatNumber(memory);
+        }
+
+        // 숫자 포맷팅
+        function formatNumber(num) {
+            if (isNaN(num) || !isFinite(num)) return '오류';
+            if (Math.abs(num) > 1e10 || (Math.abs(num) < 1e-10 && num !== 0)) {
+                return num.toExponential(6);
+            }
+            return parseFloat(num.toPrecision(12)).toString();
+        }
+
+        // 모드 전환
+        function setMode(mode) {
+            const basicBtn = document.getElementById('basicModeBtn');
+            const sciBtn = document.getElementById('sciModeBtn');
+
+            if (mode === 'scientific') {
+                isScientificMode = true;
+                scientificButtons.classList.add('show');
+                calculator.classList.add('scientific');
+                basicBtn.classList.remove('active');
+                sciBtn.classList.add('active');
+            } else {
+                isScientificMode = false;
+                scientificButtons.classList.remove('show');
+                calculator.classList.remove('scientific');
+                basicBtn.classList.add('active');
+                sciBtn.classList.remove('active');
+            }
+        }
+
+        // 숫자 입력
+        function appendNumber(num) {
+            if (waitingForOperand) {
+                currentDisplay = num;
+                waitingForOperand = false;
+            } else if (currentDisplay === '0' && num !== '0') {
+                currentDisplay = num;
+            } else if (currentDisplay !== '0' || num !== '0') {
+                if (currentDisplay.length < 15) {
+                    currentDisplay += num;
+                }
+            }
+            updateDisplay();
+        }
+
+        // 소수점 입력
+        function appendDecimal() {
+            if (waitingForOperand) {
+                currentDisplay = '0.';
+                waitingForOperand = false;
+            } else if (!currentDisplay.includes('.')) {
+                currentDisplay += '.';
+            }
+            updateDisplay();
+        }
+
+        // 연산자 입력
+        function appendOperator(op) {
+            const displayOp = op;
+            
+            if (expression === '' && currentDisplay !== '0') {
+                expression = currentDisplay + ' ' + displayOp + ' ';
+            } else if (!waitingForOperand) {
+                expression += currentDisplay + ' ' + displayOp + ' ';
+            } else {
+                // 마지막 연산자 교체
+                expression = expression.trim().slice(0, -1) + displayOp + ' ';
+            }
+            
+            waitingForOperand = true;
+            updateDisplay();
+        }
+
+        // 괄호 입력
+        function appendParenthesis(paren) {
+            if (paren === '(') {
+                if (expression === '' || /[+\-×÷(\s]$/.test(expression.trim())) {
+                    expression += '( ';
+                } else {
+                    expression += '× ( ';
+                }
+                currentDisplay = '0';
+            } else {
+                if (!waitingForOperand) {
+                    expression += currentDisplay + ' ) ';
+                } else {
+                    expression += ') ';
+                }
+            }
+            waitingForOperand = true;
+            updateDisplay();
+        }
+
+        // 공학 함수
+        function scientificFunc(func) {
+            let value = parseFloat(currentDisplay);
+            let result;
+            let displayExpression = '';
+
+            switch(func) {
+                case 'sin':
+                    result = Math.sin(value * Math.PI / 180); // degree
+                    displayExpression = `sin(${value})`;
+                    break;
+                case 'cos':
+                    result = Math.cos(value * Math.PI / 180);
+                    displayExpression = `cos(${value})`;
+                    break;
+                case 'tan':
+                    result = Math.tan(value * Math.PI / 180);
+                    displayExpression = `tan(${value})`;
+                    break;
+                case 'log':
+                    result = Math.log10(value);
+                    displayExpression = `log(${value})`;
+                    break;
+                case 'ln':
+                    result = Math.log(value);
+                    displayExpression = `ln(${value})`;
+                    break;
+                case 'sqrt':
+                    result = Math.sqrt(value);
+                    displayExpression = `√(${value})`;
+                    break;
+                case 'square':
+                    result = value * value;
+                    displayExpression = `(${value})²`;
+                    break;
+                case 'pow':
+                    // 거듭제곱은 두 번째 피연산자가 필요하므로 별도 처리
+                    if (expression === '') {
+                        expression = currentDisplay + ' ^ ';
+                    } else if (!waitingForOperand) {
+                        expression += currentDisplay + ' ^ ';
+                    }
+                    waitingForOperand = true;
+                    updateDisplay();
+                    return;
+            }
+
+            if (isNaN(result) || !isFinite(result)) {
+                currentDisplay = '오류';
+                expression = '';
+                waitingForOperand = true;
+            } else {
+                const formattedResult = formatNumber(result);
+                
+                // 단독 사용 시에만 기록에 추가 및 축하 이펙트
+                // (이전 연산이 있으면 최종 계산 시 기록됨)
+                const isStandalone = expression === '';
+                if (isStandalone) {
+                    addToHistory(displayExpression, formattedResult);
+                    checkAndCelebrate(result);
+                }
+                
+                currentDisplay = formattedResult;
+                // expression은 유지 - 이전 계산과 연결 가능
+                // waitingForOperand = false로 설정하여 결과값이 다음 피연산자로 사용됨
+                waitingForOperand = false;
+            }
+            
+            updateDisplay();
+        }
+
+        // 상수 입력
+        function appendConstant(constant) {
+            if (constant === 'pi') {
+                currentDisplay = Math.PI.toString();
+            } else if (constant === 'e') {
+                currentDisplay = Math.E.toString();
+            }
+            updateDisplay();
+        }
+
+        // 계산 실행
+        function calculate() {
+            if (expression === '' && waitingForOperand) return;
+
+            let fullExpression = expression;
+            if (!waitingForOperand) {
+                fullExpression += currentDisplay;
+            } else {
+                fullExpression = fullExpression.trim();
+                // 마지막 연산자 제거
+                if (/[+\-×÷^]$/.test(fullExpression)) {
+                    fullExpression = fullExpression.slice(0, -1).trim();
+                }
+            }
+
+            if (fullExpression === '') {
+                fullExpression = currentDisplay;
+            }
+
+            try {
+                // 수식 변환
+                let evalExpression = fullExpression
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-')
+                    .replace(/\^/g, '**');
+
+                // 안전한 계산
+                let result = Function('"use strict"; return (' + evalExpression + ')')();
+
+                if (isNaN(result) || !isFinite(result)) {
+                    currentDisplay = '오류';
+                } else {
+                    currentDisplay = formatNumber(result);
+                    lastResult = result;
+
+                    // 기록 추가
+                    addToHistory(fullExpression, currentDisplay);
+                    
+                    // 3의 배수 축하 이펙트
+                    checkAndCelebrate(result);
+                }
+            } catch (e) {
+                currentDisplay = '오류';
+            }
+
+            expression = '';
+            waitingForOperand = true;
+            updateDisplay();
+        }
+
+        // 전체 삭제
+        function clearAll() {
+            expression = '';
+            currentDisplay = '0';
+            waitingForOperand = false;
+            updateDisplay();
+        }
+
+        // 마지막 문자 삭제
+        function deleteLast() {
+            if (waitingForOperand) return;
+            
+            if (currentDisplay.length === 1 || currentDisplay === '오류') {
+                currentDisplay = '0';
+            } else {
+                currentDisplay = currentDisplay.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        // 메모리 기능
+        function memoryClear() {
+            memory = 0;
+            updateDisplay();
+        }
+
+        function memoryRecall() {
+            currentDisplay = formatNumber(memory);
+            waitingForOperand = false;
+            updateDisplay();
+        }
+
+        function memoryAdd() {
+            memory += parseFloat(currentDisplay) || 0;
+            waitingForOperand = true;
+            updateDisplay();
+        }
+
+        function memorySubtract() {
+            memory -= parseFloat(currentDisplay) || 0;
+            waitingForOperand = true;
+            updateDisplay();
+        }
+
+        // 기록 관리
+        function addToHistory(expr, result) {
+            history.unshift({ expression: expr, result: result });
+            if (history.length > 50) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyListElement.innerHTML = '<div class="no-history">아직 계산 기록이 없습니다</div>';
+                return;
+            }
+
+            historyListElement.innerHTML = history.map((item, index) => `
+                <div class="history-item" onclick="loadFromHistory(${index})">
+                    <div class="history-expression">${item.expression}</div>
+                    <div class="history-result">= ${item.result}</div>
+                </div>
+            `).join('');
+        }
+
+        function loadFromHistory(index) {
+            currentDisplay = history[index].result;
+            expression = '';
+            waitingForOperand = false;
+            updateDisplay();
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        // 키보드 지원
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+            } else if (e.key === '.') {
+                appendDecimal();
+            } else if (e.key === '+') {
+                appendOperator('+');
+            } else if (e.key === '-') {
+                appendOperator('-');
+            } else if (e.key === '*') {
+                appendOperator('×');
+            } else if (e.key === '/') {
+                e.preventDefault();
+                appendOperator('÷');
+            } else if (e.key === '(') {
+                appendParenthesis('(');
+            } else if (e.key === ')') {
+                appendParenthesis(')');
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                deleteLast();
+            }
+        });
+
+        // 3의 배수 체크 및 축하 이펙트
+        function isMultipleOfThree(num) {
+            const parsed = parseFloat(num);
+            // 정수이고 0이 아니며 3의 배수인지 확인
+            return !isNaN(parsed) && 
+                   parsed !== 0 && 
+                   Number.isInteger(parsed) && 
+                   parsed % 3 === 0;
+        }
+
+        function createConfetti() {
+            const container = document.createElement('div');
+            container.className = 'confetti-container';
+            document.body.appendChild(container);
+
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#a29bfe', '#fd79a8', '#00b894', '#e17055', '#74b9ff'];
+            const shapes = ['circle', 'square', 'triangle'];
+
+            // 50개의 색종이 생성
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                const left = Math.random() * 100;
+                const delay = Math.random() * 0.5;
+                const size = Math.random() * 10 + 5;
+                const duration = Math.random() * 2 + 2;
+
+                confetti.style.left = `${left}%`;
+                confetti.style.width = `${size}px`;
+                confetti.style.height = `${size}px`;
+                confetti.style.backgroundColor = color;
+                confetti.style.animationDelay = `${delay}s`;
+                confetti.style.animationDuration = `${duration}s`;
+
+                if (shape === 'circle') {
+                    confetti.style.borderRadius = '50%';
+                } else if (shape === 'triangle') {
+                    confetti.style.width = '0';
+                    confetti.style.height = '0';
+                    confetti.style.backgroundColor = 'transparent';
+                    confetti.style.borderLeft = `${size/2}px solid transparent`;
+                    confetti.style.borderRight = `${size/2}px solid transparent`;
+                    confetti.style.borderBottom = `${size}px solid ${color}`;
+                }
+
+                container.appendChild(confetti);
+            }
+
+            // 3초 후 컨테이너 제거
+            setTimeout(() => {
+                container.remove();
+            }, 4000);
+        }
+
+        function showCelebrationText() {
+            const text = document.createElement('div');
+            text.className = 'celebration-text';
+            text.textContent = '3의 배수!';
+            document.body.appendChild(text);
+
+            setTimeout(() => {
+                text.remove();
+            }, 1500);
+        }
+
+        function celebrate() {
+            createConfetti();
+            showCelebrationText();
+            
+            // 디스플레이 글로우 효과
+            const display = document.querySelector('.display');
+            display.classList.add('celebrate');
+            setTimeout(() => {
+                display.classList.remove('celebrate');
+            }, 1500);
+        }
+
+        function checkAndCelebrate(result) {
+            if (isMultipleOfThree(parseFloat(result))) {
+                celebrate();
+            }
+        }
+
+        // 초기화
+        updateDisplay();
+    </script>
+</body>
+</html>
